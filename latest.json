@@ -1,0 +1,9 @@
+{
+ "version": "2026.12.10",
+ "notes": "- Đồng bộ hai máy: ghép máy cùng wifi bằng mã 6 số, hoặc qua thư mục Google Drive\n- Nút Cập nhật phần mềm\n- Ctrl+Z hoàn tác, Ctrl+Y làm lại",
+ "app": "app-2026.12.10.html",
+ "app_sha256": "e11f8c8df8edb6dfca87f81a165cedac64c422525428fe6eb3a492e6352d6e71",
+ "exe": "2026.12.10",
+ "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.10.exe",
+ "setup_sha256": "625d2516936ad0365ed6690fbeb7fa995ea54012983f72414acd87b5d71da829"
+}
