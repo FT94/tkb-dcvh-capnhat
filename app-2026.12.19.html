@@ -1567,7 +1567,7 @@ function viewEmpty(){
    <div class="row" style="justify-content:center"><label class="btn">Khôi phục từ file sao lưu… <input type="file" id="restoreFile0" accept=".pss,.json,application/json" data-ch="restore" hidden></label>
    <button class="btn pri" data-act="blankStart">Bắt đầu dữ liệu trống</button></div>
    ${typeof TKB!=='undefined'&&TKB&&!ui.noDb?`<div class="notebox" style="text-align:left"><b>Máy này mới cài, dữ liệu đang ở máy khác?</b> Lấy dữ liệu sang rồi hai máy tự đồng bộ:
-     <div class="row mt"><button class="btn pri" data-act="pairEnter">Ghép với máy kia (cùng wifi, nhập mã)</button><button class="btn" data-act="drivePick">Lấy từ thư mục Google Drive…</button></div>
+     <div class="row mt"><button class="btn pri" data-act="pairEnter">Ghép với máy kia (nhập mã)</button><button class="btn" data-act="drivePick">Lấy từ thư mục Google Drive…</button></div>
      <p class="muted small" style="margin:6px 0 0">Ghép máy: trên máy kia vào Cài đặt → Đồng bộ hai máy → “Ghép máy: hiện mã trên máy này”. Google Drive: chọn thư mục mà máy kia đã chọn.</p></div>`:''}</div>`;
 }
 function defaultWeek(){
@@ -4560,7 +4560,7 @@ function handoverReadme(){ const L=[
   '• Kiểm tra: Cài đặt → Năm học (lớp, khoá, khung tiết); Giáo sư (ai còn dạy); Chương trình → Theo khoá (môn nợ).','',
   'LƯU Ý',
   '• Bản cài trên máy: dữ liệu lưu trong máy, tự lưu sau mỗi thao tác. Nếu đã chọn thư mục ở Cài đặt → Lưu file & sao lưu, mỗi ngày tự chép một bản DCVH_tu_dong_<ngày>.pss vào thư mục đó.',
-  '• Hai máy dùng chung dữ liệu: Cài đặt → Lưu file & sao lưu → Đồng bộ hai máy. Ghép máy cùng wifi (một máy hiện mã 6 số, máy kia nhập mã) và/hoặc chọn cùng một thư mục Google Drive trên cả hai máy.',
+  '• Hai máy dùng chung dữ liệu: Cài đặt → Lưu file & sao lưu → Đồng bộ hai máy. Ghép máy (một máy hiện mã 6 số, máy kia nhập mã; cùng wifi hay khác nơi đều được, khác nơi thì đồng bộ qua internet) và/hoặc chọn cùng một thư mục Google Drive trên cả hai máy.',
   '• Cập nhật: Cài đặt → Cập nhật phần mềm → Kiểm tra cập nhật (cần internet). Bản mới được đăng ở github.com/FT94/tkb-dcvh-capnhat.',
   '• Nên đặt thêm “Sao lưu thứ hai” (USB hoặc thư mục Google Drive/OneDrive) trong Cài đặt → Lưu file & sao lưu.',
   '• Cất gói này ở nơi an toàn; không cần mạng để mở các file trong gói.'];
@@ -4643,11 +4643,12 @@ async function backupBeforeReplace(reason){ if(!S) return '';
 
 const tAgo=ms=>{ if(!ms) return 'chưa lần nào'; const s=Math.round((Date.now()-ms)/1000); if(s<60) return 'vừa xong'; if(s<3600) return Math.round(s/60)+' phút trước'; if(s<86400) return Math.round(s/3600)+' giờ trước'; return new Date(ms).toLocaleString('vi-VN'); };
 function syncShort(){ const st=ui.sync; if(!st) return ''; const L=st.lan||{}, D=st.drive||{}, P=L.peers||[], out=[];
-  P.forEach(p=>out.push(`${p.online?'⇄':'…'} ${p.name}`)); if(D.path) out.push(D.err?'Drive ⚠':'Drive ✓');
+  const C=st.cloud||{}, net=C.on&&!C.err&&C.last&&Date.now()-C.last<60000;
+  P.forEach(p=>out.push(p.online?`⇄ ${p.name}`:net?`⇄ ${p.name} (internet)`:`… ${p.name}`)); if(C.on&&P.length&&C.err) out.push('Internet ⚠'); if(D.path) out.push(D.err?'Drive ⚠':'Drive ✓');
   return out.length?'Đồng bộ: '+out.join(', '):''; }
-function syncBoxHTML(){ const st=ui.sync||{}, L=st.lan||{}, D=st.drive||{}, P=L.peers||[], det=st.detect||ui.syncDetect||[];
+function syncBoxHTML(){ const st=ui.sync||{}, L=st.lan||{}, D=st.drive||{}, C=st.cloud||{}, P=L.peers||[], det=st.detect||ui.syncDetect||[];
   const peers=P.length?`<table class="tbl"><thead><tr><th>Máy đã ghép</th><th>Tình trạng</th><th>Đồng bộ gần nhất</th><th></th></tr></thead><tbody>${P.map(p=>`<tr><td><b>${esc(p.name||p.id)}</b></td>
-      <td>${p.online?'<span class="pill ok">đang kết nối</span>':p.seen?'<span class="pill warn">thấy trong wifi, chưa trao đổi được</span>':'<span class="pill mut">không thấy trong wifi</span>'}${p.err&&!p.online&&p.seen?`<div class="muted small">${esc(p.err)}</div>`:''}</td>
+      <td>${p.online?'<span class="pill ok">đang kết nối</span>':p.seen?'<span class="pill warn">thấy trong wifi, chưa trao đổi được</span>':`<span class="pill mut">không thấy trong wifi${C.on?' – đồng bộ qua internet':''}</span>`}${p.err&&!p.online&&p.seen?`<div class="muted small">${esc(p.err)}</div>`:''}</td>
       <td class="small">${esc(tAgo(p.last))}</td><td><button class="btn sm danger" data-act="unpair" data-v="${esc(p.id)}">Bỏ ghép</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa ghép với máy nào.</p>';
   const others=(D.others||[]).map(o=>`${esc(o.name)} (${esc(tAgo(o.at))})`).join(', ');
   const drive=D.path?`<p>Đang đồng bộ qua thư mục <b>${esc(D.path)}</b>.</p>
@@ -4656,9 +4657,11 @@ function syncBoxHTML(){ const st=ui.sync||{}, L=st.lan||{}, D=st.drive||{}, P=L.
     :`<p class="muted small">Cài <b>Google Drive cho máy tính</b> (Drive for desktop) trên cả hai máy, đăng nhập <b>cùng một tài khoản</b>, rồi chọn cùng một thư mục trong Drive ở cả hai máy.</p>
       ${det.length?`<div class="row">${det.map(x=>`<button class="btn" data-act="driveUse" data-v="${esc(x.path)}">Dùng ${esc(x.kind)}: ${esc(x.path)}</button>`).join('')}</div>`:'<p class="small muted">Chưa tìm thấy thư mục Google Drive trên máy này.</p>'}
       <div class="row mt"><button class="btn pri" data-act="drivePick">Chọn thư mục…</button><input type="text" id="drivePath" placeholder="hoặc dán đường dẫn, vd G:\\My Drive\\TKB" style="min-width:260px"><button class="btn" data-act="drivePath">Dùng đường dẫn này</button></div>`;
-  return `<h3>Ghép máy cùng wifi</h3>
-    <p class="muted small">Hai máy cùng một mạng wifi tự trao đổi dữ liệu với nhau, không cần internet. Máy nào tắt hay ở nơi khác thì khi gặp lại sẽ tự đồng bộ.</p>
-    ${peers}${L.err?`<p class="tbad small">${esc(L.err)}</p>`:''}
+  const net=P.length?`<p class="small">${C.off?`<span class="pill mut">Qua internet: đang tắt</span> <button class="btn sm" data-act="cloudSet" data-v="1">Bật</button>`
+      :`<b>Qua internet:</b> ${C.err?`<span class="tbad">${esc(C.err)}</span>`:`đồng bộ ${esc(tAgo(C.last))}`} <button class="btn sm ghost" data-act="cloudSet" data-v="0">Tắt</button>`}</p>`:'';
+  return `<h3>Ghép máy</h3>
+    <p class="muted small">Hai máy đã ghép tự đồng bộ: cùng wifi thì trao đổi thẳng với nhau; khác wifi thì qua internet (máy chủ riêng của trường trên Cloudflare). Dữ liệu được mã hoá trên máy trước khi gửi, máy chủ không đọc được. Máy nào tắt hay mất mạng thì khi có lại sẽ tự đồng bộ.</p>
+    ${peers}${net}${L.err?`<p class="tbad small">${esc(L.err)}</p>`:''}
     <div class="row mt"><button class="btn pri" data-act="pairShow">Ghép máy: hiện mã trên máy này</button><button class="btn" data-act="pairEnter">Ghép máy: nhập mã của máy kia</button></div>
     <h3>Qua thư mục Google Drive</h3>${drive}
     <p class="muted small mt">Tên máy này: <b>${esc(st.name||(ui.machine&&ui.machine.name)||'')}</b> <button class="btn sm" data-act="syncName">Đổi tên</button></p>`; }
@@ -4692,27 +4695,28 @@ Object.assign(ACT,{
   pairShow:async()=>{ let r; try{ r=await tkbApi('pair/start',{body:{}}); }catch(e){ return toast('Không bật được chế độ ghép: '+e.message,6000); }
     ui.modal={kind:'pair'}; openModal('Ghép máy – mã của máy này',`<div style="text-align:center"><p>Trên <b>máy kia</b>: vào Cài đặt → Đồng bộ hai máy → <b>Ghép máy: nhập mã của máy kia</b>, chọn máy này rồi nhập mã:</p>
       <div style="font-size:44px;font-weight:700;letter-spacing:10px;margin:10px 0" id="pairCode">${esc(r.code)}</div><p class="muted" id="pairLive">Đang chờ máy kia… (mã dùng được 3 phút)</p></div>
-      <p class="muted small">Máy kia sẽ nhận dữ liệu của máy này. Hai máy cần cùng một mạng wifi.</p>`,`<button class="btn" data-act="pairCancel">Đóng</button>`);
+      <p class="muted small">Máy kia sẽ nhận dữ liệu của máy này. Máy kia ở cùng wifi hoặc ở nơi khác (cần internet) đều ghép được.</p>`,`<button class="btn" data-act="pairCancel">Đóng</button>`);
     const t=setInterval(async()=>{ if(!ui.modal||ui.modal.kind!=='pair'){ clearInterval(t); return; } let st; try{ st=await tkbApi('sync'); }catch(e){ return; } ui.sync=st; const L=st.lan||{}, el=$('#pairLive'); if(!el) return;
-      if(L.done){ clearInterval(t); ui.modal.done=true; el.innerHTML=`<b class="okline">Đã ghép với “${esc(L.done)}”.</b> Hai máy sẽ tự đồng bộ khi cùng wifi.`; $('#pairCode').style.opacity=.3; syncPoll(); }
+      if(L.done){ clearInterval(t); ui.modal.done=true; el.innerHTML=`<b class="okline">Đã ghép với “${esc(L.done)}”.</b> Hai máy sẽ tự đồng bộ (cùng wifi hoặc qua internet).`; $('#pairCode').style.opacity=.3; syncPoll(); }
       else if(!L.code){ clearInterval(t); el.innerHTML='<span class="tbad">Hết thời gian hoặc nhập sai nhiều lần. Bấm Đóng rồi thử lại.</span>'; }
       else el.textContent=`Đang chờ máy kia… (còn ${Math.floor(L.left/60)}:${String(L.left%60).padStart(2,'0')})`; },1500); },
   pairCancel:async()=>{ const done=ui.modal&&ui.modal.done; closeModal(); if(!done){ try{ await tkbApi('pair/stop',{body:{}}); }catch(e){} } syncPoll(); },
   pairEnter:async()=>{ ui.modal={kind:'pairIn'};
     openModal('Ghép máy – nhập mã của máy kia',`<div class="notebox" style="margin-top:0"><b>Máy này sẽ lấy toàn bộ dữ liệu của máy kia.</b> Dữ liệu đang có trên máy này được cất thành file sao lưu (.pss) trong thư mục Tài liệu trước khi thay.</div>
-      <p>Trên máy kia bấm <b>Ghép máy: hiện mã trên máy này</b>. Máy kia sẽ hiện ở dưới:</p><div id="pairList" class="muted">Đang tìm trong wifi…</div>
+      <p>Trên máy kia bấm <b>Ghép máy: hiện mã trên máy này</b>. Nếu máy kia cùng wifi, nó sẽ hiện ở dưới; nếu ở nơi khác, cứ nhập mã rồi bấm Ghép (ghép qua internet).</p><div id="pairList" class="muted">Đang tìm trong wifi…</div>
       <div class="form mt"><label for="pairCodeIn">Mã 6 số</label><input type="text" id="pairCodeIn" inputmode="numeric" maxlength="6" placeholder="vd 123456" autocomplete="off"></div>`,
       `<button class="btn" data-act="close">Thôi</button><button class="btn pri" data-act="pairJoin">Ghép</button>`);
     const t=setInterval(async()=>{ if(!ui.modal||ui.modal.kind!=='pairIn'){ clearInterval(t); return; } let st; try{ st=await tkbApi('pair/scan',{body:{}}); }catch(e){ return; }
       const el=$('#pairList'); if(!el) return; const sc=st.scan||[], cur=($$('[name=pairPeer]').find(x=>x.checked)||{}).value||(sc[0]&&sc[0].id);
-      const h=sc.length?sc.map(x=>`<label class="ck"><input type="radio" name="pairPeer" value="${esc(x.id)}" ${x.id===cur?'checked':''}> <b>${esc(x.name)}</b></label>`).join(''):(st.err?`<span class="tbad">${esc(st.err)}</span>`:'Chưa thấy máy nào đang hiện mã. Kiểm tra máy kia đã bấm “hiện mã” và cùng một wifi.');
+      const h=sc.length?sc.map(x=>`<label class="ck"><input type="radio" name="pairPeer" value="${esc(x.id)}" ${x.id===cur?'checked':''}> <b>${esc(x.name)}</b></label>`).join(''):(st.err?`<span class="tbad">${esc(st.err)}</span>`:'Chưa thấy trong wifi. Máy kia ở mạng khác thì cứ nhập mã rồi bấm Ghép – phần mềm sẽ ghép qua internet.');
       if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; } },1500); },
   pairJoin:async()=>{ const peer=($$('[name=pairPeer]').find(x=>x.checked)||{}).value, code=($('#pairCodeIn').value||'').replace(/\D/g,'');
-    if(!peer) return toast('Chưa thấy máy kia trong wifi'); if(code.length!==6) return toast('Mã gồm 6 chữ số');
+    if(code.length!==6) return toast('Mã gồm 6 chữ số');
     const btn=$('[data-act=pairJoin]'); btn.disabled=true; btn.textContent='Đang ghép…';
-    try{ const p=await backupBeforeReplace('ghep_may'); const r=await tkbApi('pair/join',{body:{peer,code}}); closeModal();
+    try{ const p=await backupBeforeReplace('ghep_may'); const r=await tkbApi('pair/join',{body:{peer:peer||'',code}}); closeModal();
       toast(`Đã ghép với “${r.name}”. Đang nhận dữ liệu…${p?' Bản cũ đã cất ở '+p:''}`,8000); }
     catch(e){ btn.disabled=false; btn.textContent='Ghép'; toast('Không ghép được: '+e.message,7000); } },
+  cloudSet:async ds=>{ try{ await tkbApi('cloud/set',{body:{on:ds.v}}); }catch(e){} syncPoll(); },
   unpair:ds=>confirmBox('Bỏ ghép với máy này? Hai máy sẽ không tự đồng bộ nữa (dữ liệu trên mỗi máy vẫn giữ nguyên).',async()=>{ try{ await tkbApi('unpair',{body:{id:ds.v}}); }catch(e){} syncPoll(); },'Bỏ ghép'),
   drivePick:async()=>{ let r; try{ r=await tkbApi('drive/pick',{body:{start:(ui.sync&&ui.sync.drive&&ui.sync.drive.path)||''}}); }catch(e){ return toast(e.message,6000); } if(r.path) driveUse(r.path); },
   drivePath:()=>{ const p=($('#drivePath')||{}).value||''; if(!p.trim()) return toast('Dán đường dẫn thư mục vào ô bên cạnh'); driveUse(p.trim()); },

@@ -1,9 +1,9 @@
 {
- "version": "2026.12.10",
- "notes": "- Đồng bộ hai máy: ghép máy cùng wifi bằng mã 6 số, hoặc qua thư mục Google Drive\n- Nút Cập nhật phần mềm\n- Ctrl+Z hoàn tác, Ctrl+Y làm lại",
- "app": "app-2026.12.10.html",
- "app_sha256": "e11f8c8df8edb6dfca87f81a165cedac64c422525428fe6eb3a492e6352d6e71",
- "exe": "2026.12.10",
- "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.10.exe",
- "setup_sha256": "625d2516936ad0365ed6690fbeb7fa995ea54012983f72414acd87b5d71da829"
+ "version": "2026.12.19",
+ "notes": "- Đồng bộ hai máy ở hai nơi khác nhau qua internet (máy chủ riêng, dữ liệu được mã hoá)\n- Ghép máy bằng mã 6 số: cùng wifi hay khác nơi đều được\n- Hai máy cùng sửa lúc mất mạng: giữ bản sửa sau, bản kia cất ở Bản song song",
+ "app": "app-2026.12.19.html",
+ "app_sha256": "2ea6257211d11213d7d64fc14eeda60dd2fb92eef602b56069a1c994e4001d0d",
+ "exe": "2026.12.19",
+ "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.19.exe",
+ "setup_sha256": "bcef62b523c54e8860e24e1a19c0f77ad62d7865c44227f61a36c67ae2980a96"
 }
