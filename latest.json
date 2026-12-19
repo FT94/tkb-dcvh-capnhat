@@ -1,9 +1,9 @@
 {
- "version": "2026.12.19",
- "notes": "- Đồng bộ hai máy ở hai nơi khác nhau qua internet (máy chủ riêng, dữ liệu được mã hoá)\n- Ghép máy bằng mã 6 số: cùng wifi hay khác nơi đều được\n- Hai máy cùng sửa lúc mất mạng: giữ bản sửa sau, bản kia cất ở Bản song song",
- "app": "app-2026.12.19.html",
- "app_sha256": "2ea6257211d11213d7d64fc14eeda60dd2fb92eef602b56069a1c994e4001d0d",
- "exe": "2026.12.19",
- "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.19.exe",
- "setup_sha256": "bcef62b523c54e8860e24e1a19c0f77ad62d7865c44227f61a36c67ae2980a96"
+ "version": "2026.12.19.1",
+ "notes": "- Máy chỉ xem: khi ghép máy chọn \"Máy này chỉ xem\" – xem được mọi mục, không sửa được\n- Mã PIN do máy sửa đặt trong Cài đặt → Máy chỉ xem (đổi được); muốn chuyển máy xem sang sửa phải nhập PIN",
+ "app": "app-2026.12.19.1.html",
+ "app_sha256": "80b704e14f8e5d4f01a8560bddc1e8073120999c84fd26634ec99d77e40156ea",
+ "exe": "2026.12.19.1",
+ "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.19.1.exe",
+ "setup_sha256": "10e7b6162bfcfd3c91f2dc8ce66e0584162648e2eb3d03f11b919b3e85658e34"
 }

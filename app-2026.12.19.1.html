@@ -1053,7 +1053,7 @@ async function flush(){
   }catch(e){ setSave('LỖI LƯU: '+(e&&e.code==='quota_exceeded'?'kho dữ liệu đã đầy':(e&&e.message)||'không rõ')+' – hãy tải file sao lưu'); }
   flushing=false; flushIds=new Set(); if(again){again=false;flush();}
 }
-window.addEventListener('beforeunload',e=>{ if(!S||ui.viewer) return;
+window.addEventListener('beforeunload',e=>{ if(!S||ui.viewer||ui.ro) return;
   if(saveTimer&&!ui.conflict){ clearTimeout(saveTimer); flush(); }
   if(saveTimer||flushing||ui.conflict){ e.preventDefault(); e.returnValue=''; } });
 window.addEventListener('pagehide',()=>{ if(S&&saveTimer&&!ui.conflict&&!ui.viewer){ clearTimeout(saveTimer); flush(); } });
@@ -1062,7 +1062,7 @@ async function boot(){
   render(); const t0=performance.now();
   const timer=setTimeout(()=>{ui.slow=true;render();},10000);
   try{ if(window.__LOCAL__){ const idb=await localDB(); DB=idb;
-      if(TKB){ try{ DB=await goDB(idb); }catch(e){ toast('Không kết nối được kho dữ liệu của phần mềm – tạm dùng dữ liệu trong trình duyệt',7000); } } }
+      if(TKB){ try{ DB=await goDB(idb); if(ui.machine&&ui.machine.viewOnly) ui.ro=true; }catch(e){ toast('Không kết nối được kho dữ liệu của phần mềm – tạm dùng dữ liệu trong trình duyệt',7000); } } }
     else DB=window.claude&&window.claude.use?await window.claude.use('db'):null; }catch(e){DB=null;}
   // bản trên máy: hai cửa sổ cùng sửa sẽ ghi đè nhau → cửa sổ mở sau chỉ xem; cửa sổ kia đóng thì tự tải lại để sửa
   if(window.__LOCAL__&&navigator.locks){ try{
@@ -1125,7 +1125,7 @@ function fixup(){
 }
 // ảnh chụp dữ liệu theo từng phần (core, năm, tuần…) – nhật ký không tính vào hoàn tác
 const docMap=()=>{ const d=docsOf(), m={}; for(const id in d) if(!id.startsWith('l-')) m[id]=stab(d[id]); return m; };
-function commit(fn){ if(ui.viewer) return toast(ui.lockedOther?'Phần mềm đang mở ở cửa sổ khác – cửa sổ này chỉ xem':'Bạn chỉ có quyền xem');
+function commit(fn){ if(ui.ro) return toast('Máy này chỉ xem – không sửa được. Muốn sửa: Cài đặt → Máy chỉ xem → nhập mã PIN.',6000); if(ui.viewer) return toast(ui.lockedOther?'Phần mềm đang mở ở cửa sổ khác – cửa sổ này chỉ xem':'Bạn chỉ có quyền xem');
   if(ui.conflict){ openConflictModal(); return toast('Dữ liệu đang sửa trùng với nơi khác – hãy chọn cách xử lý trước khi sửa tiếp',6000); }
   const y=S.curYear, mon=ui.mon, b0=(S.tt[y]&&mon&&S.tt[y][mon])?JSON.stringify(S.tt[y][mon]):null, before=docMap();
   fn();
@@ -1138,12 +1138,12 @@ function commit(fn){ if(ui.viewer) return toast(ui.lockedOther?'Phần mềm đa
 function undoStep(e,back){ const from=back?e.a:e.b, to=back?e.b:e.a, cur=docMap(), skip=[];
   Object.keys(to).forEach(id=>{ if((cur[id]??null)!==(from[id]??null)){ skip.push(id); return; } applyDoc(id,to[id]==null?undefined:JSON.parse(to[id])); });
   fixup(); if(!ui.mon||!weekOf(ui.mon)) ui.mon=null; scheduleSave(); render(); return skip; }
-function undo(){ const e=UNDO.pop(); if(!e) return toast('Không còn gì để hoàn tác');
+function undo(){ if(ui.ro) return toast('Máy này chỉ xem – không sửa được. Muốn sửa: Cài đặt → Máy chỉ xem → nhập mã PIN.',6000); const e=UNDO.pop(); if(!e) return toast('Không còn gì để hoàn tác');
   if(typeof e==='string'){ REDO.push(JSON.stringify(S)); S=JSON.parse(e); fixup(); scheduleSave(); render(); return toast('Đã hoàn tác'); }
   if(ui.conflict){ UNDO.push(e); openConflictModal(); return toast('Hãy xử lý phần sửa trùng trước',5000); }
   const skip=undoStep(e,true); REDO.push(e);
   toast(skip.length?`Đã hoàn tác, trừ: ${skip.map(id=>partLabel(id)).join(', ')} (đã được sửa ở nơi khác sau đó)`:'Đã hoàn tác',skip.length?7000:undefined); }
-function redo(){ const e=REDO.pop(); if(!e) return toast('Không còn gì để làm lại');
+function redo(){ if(ui.ro) return toast('Máy này chỉ xem – không sửa được. Muốn sửa: Cài đặt → Máy chỉ xem → nhập mã PIN.',6000); const e=REDO.pop(); if(!e) return toast('Không còn gì để làm lại');
   if(typeof e==='string'){ UNDO.push(JSON.stringify(S)); S=JSON.parse(e); fixup(); scheduleSave(); render(); return toast('Đã làm lại'); }
   if(ui.conflict){ REDO.push(e); openConflictModal(); return toast('Hãy xử lý phần sửa trùng trước',5000); }
   const skip=undoStep(e,false); UNDO.push(e);
@@ -1547,9 +1547,10 @@ function render(){
     ${ui.noDb?`<div class="banner bad">Trang này đang mở ở chế độ xem thử nên không lưu được dữ liệu. Mở artifact trên claude.ai (đã đăng nhập) để lưu.</div>`:''}
     ${ui.conflict?`<div class="banner bad">Chưa lưu: dữ liệu đã được sửa ở nơi khác trong lúc máy này đang sửa. <button class="btn sm" data-act="cfOpen">Xem và chọn cách xử lý</button></div>`:''}
     ${ui.updBanner&&ui.upd&&(ui.upd.kind==='app'||ui.upd.kind==='setup')?`<div class="banner">Có bản cập nhật mới <b>${esc(ui.upd.latest)}</b>. <button class="btn sm" data-act="updApply">Cập nhật ngay</button> <button class="btn sm ghost" data-act="updLater">Để sau</button></div>`:''}
+    ${ui.ro?`<div class="banner">Máy này <b>chỉ xem</b>: dữ liệu tự cập nhật từ máy sửa, không sửa được. <button class="btn sm" data-act="roOff">Chuyển sang sửa…</button></div>`:''}
     ${ui.lockedOther?`<div class="banner">Phần mềm đang mở ở một cửa sổ khác nên cửa sổ này <b>chỉ xem</b>. Đóng cửa sổ kia thì cửa sổ này tự chuyển sang sửa được.</div>`:''}
     ${window.__LOCAL__&&window.__dir&&ui.dirAsk?`<div class="banner">Cần cho phép phần mềm ghi vào thư mục sao lưu <b>“${esc(window.__dir.name)}”</b> (mỗi lần mở phần mềm, trình duyệt hỏi lại). <button class="btn sm" data-act="dirAllow">Cho phép</button></div>`:''}
-    ${backupDue()?`<div class="banner">${S.meta.backupAt?`Đã ${Math.floor((Date.now()-S.meta.backupAt)/864e5)} ngày chưa xuất file lưu.`:'Chưa xuất file lưu lần nào.'} Nên xuất định kỳ để cất giữ riêng. <button class="btn sm" data-act="bundle">Xuất file lưu ngay</button> <button class="btn sm ghost" data-act="bkLater">Nhắc lại sau</button></div>`:''}
+    ${!ui.ro&&backupDue()?`<div class="banner">${S.meta.backupAt?`Đã ${Math.floor((Date.now()-S.meta.backupAt)/864e5)} ngày chưa xuất file lưu.`:'Chưa xuất file lưu lần nào.'} Nên xuất định kỳ để cất giữ riêng. <button class="btn sm" data-act="bundle">Xuất file lưu ngay</button> <button class="btn sm ghost" data-act="bkLater">Nhắc lại sau</button></div>`:''}
     <main class="${fill?'fill':''} p-${ui.tab}">${subNav()}${body}</main>`;
   app.classList.add('shell'); app.style.zoom=ui.zoom; app.style.height=(innerHeight/ui.zoom)+'px';
   for(const q in keep){ const el=$(q); if(el){ el.scrollTop=keep[q][0]; el.scrollLeft=keep[q][1]; } }
@@ -1562,6 +1563,7 @@ function fitGrid(){ const gp=$('#gridpane'), t=$('#wgrid'); if(!gp||!t||!t.tBodi
 const scrollTop0=()=>{ const m=$('main'); if(m) m.scrollTop=0; window.scrollTo(0,0); };
 window.addEventListener('resize',()=>{ const a=$('#app'); if(a&&a.classList.contains('shell')){ a.style.height=(innerHeight/ui.zoom)+'px'; fitGrid(); } });
 function viewEmpty(){
+  if(ui.ro) return `<div class="empty"><div class="logo-lg" role="img" aria-label="Logo"></div><h2>Đang chờ dữ liệu từ máy sửa…</h2><p>Máy này chỉ xem. Dữ liệu sẽ tự hiện khi nhận được từ máy sửa (cùng wifi hoặc qua internet).</p></div>`;
   return `<div class="empty"><div class="logo-lg" role="img" aria-label="Logo"></div><h2>Chưa có dữ liệu thời khoá biểu</h2>
    <p>${ui.noDb?'Trang đang ở chế độ xem thử, chưa kết nối kho dữ liệu. Mở artifact trên claude.ai để dùng.':(typeof TKB!=='undefined'&&TKB)?'Kho dữ liệu trên máy này đang trống. Khôi phục từ file sao lưu, lấy dữ liệu từ máy khác, hoặc bắt đầu một bộ dữ liệu trống.':'Kho dữ liệu đang trống. Nếu Claude đang nạp dữ liệu, trang sẽ tự hiện khi xong – không cần bấm gì. Hoặc khôi phục từ file sao lưu, hoặc bắt đầu một bộ dữ liệu trống.'}</p>
    <div class="row" style="justify-content:center"><label class="btn">Khôi phục từ file sao lưu… <input type="file" id="restoreFile0" accept=".pss,.json,application/json" data-ch="restore" hidden></label>
@@ -3193,7 +3195,7 @@ function logWeekChange(y,mon,b,a){
   if(L.length>1500) L.splice(0,L.length-1500);
   while(L.length>50&&new Blob([JSON.stringify(L)]).size>200000) L.shift();
 }
-function markSent(mon){ if(ui.viewer) return; const t=TT(mon,true); if(t.sentAt&&t.changedAfterSend){ t.rev=(t.rev||0)+1; t.revDate=today(); } t.changedAfterSend=false; t.sentAt=Date.now(); scheduleSave(); }
+function markSent(mon){ if(ui.viewer||ui.ro) return; const t=TT(mon,true); if(t.sentAt&&t.changedAfterSend){ t.rev=(t.rev||0)+1; t.revDate=today(); } t.changedAfterSend=false; t.sentAt=Date.now(); scheduleSave(); }
 function logRows(list){ return list.slice().reverse().map(e=>`<tr><td class="small nowrap">${new Date(e.t).toLocaleString('vi-VN')}</td><td class="small">${esc(weekOf(e.mon)?'Tuần '+weekOf(e.mon).no:dm(e.mon))}${e.sent?'<br><span class="pill warn">sau khi gửi</span>':''}</td><td class="small">${esc(e.who||'')}</td><td class="small">${e.txt.map(esc).join('<br>')}${e.more?`<br><i>… và ${e.more} thay đổi khác</i>`:''}</td></tr>`).join(''); }
 const LOG_HEAD='<thead><tr><th>Lúc</th><th>Tuần</th><th>Người sửa</th><th>Thay đổi</th></tr></thead>';
 
@@ -3465,7 +3467,7 @@ function shiftSlots(pos,delta){
 const _render0=render;
 render=function(){ if(ui.viewer&&S&&!ui.loading) return viewerRender(); return _render0(); };
 const _scheduleSave0=scheduleSave;
-scheduleSave=function(){ if(ui.viewer) return; _scheduleSave0(); if(window.__LOCAL__) setTimeout(localAutoBackup,1500); };
+scheduleSave=function(){ if(ui.viewer) return; if(ui.ro) return roRevert(); _scheduleSave0(); if(window.__LOCAL__) setTimeout(localAutoBackup,1500); };
 // ================= BÁO NGHỈ =================
 // Tiết báo nghỉ: st='x' — không tính là đã học; số tiết còn lại của môn tăng lên,
 // nên tiết đó tự được xếp lại ở các tuần sau (xếp tự động hoặc kéo thả như môn thường).
@@ -4649,7 +4651,7 @@ function syncShort(){ const st=ui.sync; if(!st) return ''; const L=st.lan||{}, D
 function syncBoxHTML(){ const st=ui.sync||{}, L=st.lan||{}, D=st.drive||{}, C=st.cloud||{}, P=L.peers||[], det=st.detect||ui.syncDetect||[];
   const peers=P.length?`<table class="tbl"><thead><tr><th>Máy đã ghép</th><th>Tình trạng</th><th>Đồng bộ gần nhất</th><th></th></tr></thead><tbody>${P.map(p=>`<tr><td><b>${esc(p.name||p.id)}</b></td>
       <td>${p.online?'<span class="pill ok">đang kết nối</span>':p.seen?'<span class="pill warn">thấy trong wifi, chưa trao đổi được</span>':`<span class="pill mut">không thấy trong wifi${C.on?' – đồng bộ qua internet':''}</span>`}${p.err&&!p.online&&p.seen?`<div class="muted small">${esc(p.err)}</div>`:''}</td>
-      <td class="small">${esc(tAgo(p.last))}</td><td><button class="btn sm danger" data-act="unpair" data-v="${esc(p.id)}">Bỏ ghép</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa ghép với máy nào.</p>';
+      <td class="small">${esc(tAgo(Math.max(p.last||0,(C.on&&!C.err&&C.last)||0)))}</td><td><button class="btn sm danger" data-act="unpair" data-v="${esc(p.id)}">Bỏ ghép</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Chưa ghép với máy nào.</p>';
   const others=(D.others||[]).map(o=>`${esc(o.name)} (${esc(tAgo(o.at))})`).join(', ');
   const drive=D.path?`<p>Đang đồng bộ qua thư mục <b>${esc(D.path)}</b>.</p>
       ${D.err?`<p class="tbad small">${esc(D.err)}</p>`:`<p class="small muted">Ghi lên thư mục: ${esc(tAgo(D.wrote))} · Đọc dữ liệu máy khác: ${esc(tAgo(D.read))}${others?` · Máy khác dùng thư mục này: ${others}`:' · Chưa thấy máy nào khác dùng thư mục này'}</p>`}
@@ -4677,8 +4679,44 @@ function syncCardHTML(){ if(!TKB) return '';
     <p class="muted small">Dữ liệu của hai máy luôn giống nhau sau khi đồng bộ. Nếu hai máy cùng sửa một tuần lúc chưa kết nối, phần mềm giữ bản sửa sau cùng; bản kia được cất ở mục <b>Bản song song</b> bên dưới để xem lại.
     Lần đầu ghép máy, Windows có thể hỏi cho phép phần mềm dùng mạng: chọn <b>Cho phép</b> (mạng <b>Riêng tư</b>).</p></section>
     <section class="card narrowc"><h2>Cập nhật phần mềm</h2><div id="updBox">${updBoxHTML()}</div></section>`; }
+// ---------- máy chỉ xem ----------
+// thay đổi tại chỗ (không qua commit) trên máy chỉ xem: trả lại đúng dữ liệu đã lưu
+function roRevert(){ if(!S) return; const cur=docsOf(); let ch=false;
+  for(const id of new Set([...Object.keys(cur),...Object.keys(saved)])){ const c=id in cur?stab(cur[id]):undefined;
+    if(c!==saved[id]){ applyDoc(id,saved[id]==null?undefined:JSON.parse(saved[id])); ch=true; } }
+  if(ch){ fixup(); if(!ui.mon||!weekOf(ui.mon)) ui.mon=defaultWeek(); render(); } }
+async function pinHash(pin,saltHex){ const salt=saltHex?new Uint8Array(saltHex.match(/../g).map(h=>parseInt(h,16))):crypto.getRandomValues(new Uint8Array(16));
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:100000},key,256);
+  const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  return {s:hex(salt),h:hex(bits),i:100000,at:Date.now()}; }
+function roCardHTML(){ if(!TKB) return ''; const P=S.cfg.viewPin;
+  if(ui.ro) return `<section class="card narrowc"><h2>Máy chỉ xem</h2><p>Máy này đang <b>chỉ xem</b>: xem được mọi mục, tải/in được, dữ liệu tự cập nhật từ máy sửa, nhưng không sửa được gì.</p>
+    <div class="row"><button class="btn pri" data-act="roOff">Chuyển máy này sang sửa (nhập mã PIN)…</button></div></section>`;
+  return `<section class="card narrowc"><h2>Máy chỉ xem</h2>
+    <p class="small">Máy ghép để <b>chỉ xem</b> thì xem được mọi mục nhưng không sửa được. Muốn chuyển máy đó sang sửa phải nhập <b>mã PIN</b> đặt ở đây.</p>
+    <p>Mã PIN: ${P&&P.h?`<span class="pill ok">đã đặt</span> <span class="muted small">${new Date(P.at||0).toLocaleString('vi-VN')}</span>`:'<span class="pill warn">chưa đặt</span> <span class="muted small">– máy chỉ xem có thể tự chuyển sang sửa</span>'}</p>
+    <div class="row"><button class="btn pri" data-act="pinSet">${P&&P.h?'Đổi mã PIN…':'Đặt mã PIN…'}</button><button class="btn" data-act="roOn">Đặt máy này thành chỉ xem…</button></div></section>`; }
+Object.assign(ACT,{
+  pinSet:()=>openModal('Mã PIN cho máy chỉ xem',`<div class="form"><label for="pin1">Mã PIN mới</label><input type="password" id="pin1" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="4–12 chữ số">
+      <label for="pin2">Nhập lại</label><input type="password" id="pin2" inputmode="numeric" maxlength="12" autocomplete="new-password"></div>
+      <p class="muted small">Mã PIN được đồng bộ sang máy chỉ xem (chỉ lưu dạng đã băm, không ai đọc lại được). Ghi nhớ mã này: quên thì đặt mã mới ở đây.</p>`,
+    `<button class="btn" data-act="close">Thôi</button><button class="btn pri" data-act="pinSave">Lưu mã PIN</button>`),
+  pinSave:async()=>{ const a=$('#pin1').value.trim(), b=$('#pin2').value.trim();
+    if(!/^\d{4,12}$/.test(a)) return toast('Mã PIN gồm 4–12 chữ số'); if(a!==b) return toast('Hai lần nhập không giống nhau');
+    const h=await pinHash(a); closeModal(); commit(()=>{ S.cfg.viewPin=h; }); toast('Đã lưu mã PIN',4000); },
+  roOn:()=>confirmBox(`Đặt máy này thành <b>chỉ xem</b>? Máy này sẽ không sửa được nữa; muốn sửa lại phải nhập mã PIN.${S.cfg.viewPin&&S.cfg.viewPin.h?'':'<br><b class="tbad">Chưa đặt mã PIN</b> – nên đặt trước, nếu không ai cũng chuyển lại được.'}`,async()=>{
+    if(saveTimer){ clearTimeout(saveTimer); await flush(); }
+    try{ await tkbApi('viewonly/set',{body:{on:'1'}}); location.reload(); }catch(e){ toast('Không đổi được: '+e.message,6000); } },'Chỉ xem'),
+  roOff:()=>openModal('Chuyển máy này sang sửa',`<div class="form"><label for="pinIn">Mã PIN</label><input type="password" id="pinIn" inputmode="numeric" maxlength="12" autocomplete="off"></div>
+      <p class="muted small">Mã PIN do máy sửa đặt trong Cài đặt → Máy chỉ xem.</p>`,
+    `<button class="btn" data-act="close">Thôi</button><button class="btn pri" data-act="roOffGo">Chuyển sang sửa</button>`),
+  roOffGo:async()=>{ const pin=($('#pinIn').value||'').trim();
+    try{ await tkbApi('viewonly/set',{body:{on:'0',pin}}); closeModal(); toast('Máy này đã chuyển sang sửa',4000); setTimeout(()=>location.reload(),700); }
+    catch(e){ toast(e.message,6000); } },
+});
 const _viewSettings2=viewSettings;
-viewSettings=function(){ return syncCardHTML()+_viewSettings2(); };
+viewSettings=function(){ return syncCardHTML()+roCardHTML()+_viewSettings2(); };
 
 async function syncPoll(detect){ if(!TKB) return; try{ const st=await tkbApi('sync'+(detect?'?detect=1':'')); if(st.detect) ui.syncDetect=st.detect; ui.sync=st; }catch(e){ return; }
   const ss=$('#syncState'); if(ss) ss.textContent=syncShort()?' · '+syncShort():'';
@@ -4704,7 +4742,8 @@ Object.assign(ACT,{
   pairEnter:async()=>{ ui.modal={kind:'pairIn'};
     openModal('Ghép máy – nhập mã của máy kia',`<div class="notebox" style="margin-top:0"><b>Máy này sẽ lấy toàn bộ dữ liệu của máy kia.</b> Dữ liệu đang có trên máy này được cất thành file sao lưu (.pss) trong thư mục Tài liệu trước khi thay.</div>
       <p>Trên máy kia bấm <b>Ghép máy: hiện mã trên máy này</b>. Nếu máy kia cùng wifi, nó sẽ hiện ở dưới; nếu ở nơi khác, cứ nhập mã rồi bấm Ghép (ghép qua internet).</p><div id="pairList" class="muted">Đang tìm trong wifi…</div>
-      <div class="form mt"><label for="pairCodeIn">Mã 6 số</label><input type="text" id="pairCodeIn" inputmode="numeric" maxlength="6" placeholder="vd 123456" autocomplete="off"></div>`,
+      <div class="form mt"><label for="pairCodeIn">Mã 6 số</label><input type="text" id="pairCodeIn" inputmode="numeric" maxlength="6" placeholder="vd 123456" autocomplete="off"></div>
+      <label class="ck mt"><input type="checkbox" id="pairRO" checked> <b>Máy này chỉ xem</b> (xem được mọi mục, không sửa được; muốn sửa phải nhập mã PIN của máy kia)</label>`,
       `<button class="btn" data-act="close">Thôi</button><button class="btn pri" data-act="pairJoin">Ghép</button>`);
     const t=setInterval(async()=>{ if(!ui.modal||ui.modal.kind!=='pairIn'){ clearInterval(t); return; } let st; try{ st=await tkbApi('pair/scan',{body:{}}); }catch(e){ return; }
       const el=$('#pairList'); if(!el) return; const sc=st.scan||[], cur=($$('[name=pairPeer]').find(x=>x.checked)||{}).value||(sc[0]&&sc[0].id);
@@ -4713,7 +4752,7 @@ Object.assign(ACT,{
   pairJoin:async()=>{ const peer=($$('[name=pairPeer]').find(x=>x.checked)||{}).value, code=($('#pairCodeIn').value||'').replace(/\D/g,'');
     if(code.length!==6) return toast('Mã gồm 6 chữ số');
     const btn=$('[data-act=pairJoin]'); btn.disabled=true; btn.textContent='Đang ghép…';
-    try{ const p=await backupBeforeReplace('ghep_may'); const r=await tkbApi('pair/join',{body:{peer:peer||'',code}}); closeModal();
+    try{ const p=await backupBeforeReplace('ghep_may'); const r=await tkbApi('pair/join',{body:{peer:peer||'',code,viewOnly:$('#pairRO')&&$('#pairRO').checked?'1':''}}); closeModal();
       toast(`Đã ghép với “${r.name}”. Đang nhận dữ liệu…${p?' Bản cũ đã cất ở '+p:''}`,8000); }
     catch(e){ btn.disabled=false; btn.textContent='Ghép'; toast('Không ghép được: '+e.message,7000); } },
   cloudSet:async ds=>{ try{ await tkbApi('cloud/set',{body:{on:ds.v}}); }catch(e){} syncPoll(); },
