@@ -1,9 +1,9 @@
 {
- "version": "2026.12.19.1",
- "notes": "- Máy chỉ xem: khi ghép máy chọn \"Máy này chỉ xem\" – xem được mọi mục, không sửa được\n- Mã PIN do máy sửa đặt trong Cài đặt → Máy chỉ xem (đổi được); muốn chuyển máy xem sang sửa phải nhập PIN",
- "app": "app-2026.12.19.1.html",
- "app_sha256": "80b704e14f8e5d4f01a8560bddc1e8073120999c84fd26634ec99d77e40156ea",
- "exe": "2026.12.19.1",
- "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.19.1.exe",
- "setup_sha256": "10e7b6162bfcfd3c91f2dc8ce66e0584162648e2eb3d03f11b919b3e85658e34"
+ "version": "2026.12.23",
+ "notes": "- Quyền Thư ký: sửa được lịch tuần này và các tuần đã qua; tuần chưa tới, chương trình, môn học chỉ xem; in, xuất, theo dõi tiến độ được\n- Mỗi máy chọn quyền: Sửa toàn bộ / Thư ký / Chỉ xem (Cài đặt → Quyền của máy này); nới quyền cần mã PIN của máy sửa",
+ "app": "app-2026.12.23.html",
+ "app_sha256": "ac417694442bb1c7a790dec36abe9ae8084f1dee42afa1360092aaa85760dc26",
+ "exe": "2026.12.23",
+ "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.23.exe",
+ "setup_sha256": "c66fcae640092145062949fd93409c8157d8be5a471b99636a702f0fdf9d7011"
 }
