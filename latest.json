@@ -1,9 +1,9 @@
 {
- "version": "2026.12.23",
- "notes": "- Quyền Thư ký: sửa được lịch tuần này và các tuần đã qua; tuần chưa tới, chương trình, môn học chỉ xem; in, xuất, theo dõi tiến độ được\n- Mỗi máy chọn quyền: Sửa toàn bộ / Thư ký / Chỉ xem (Cài đặt → Quyền của máy này); nới quyền cần mã PIN của máy sửa",
- "app": "app-2026.12.23.html",
- "app_sha256": "ac417694442bb1c7a790dec36abe9ae8084f1dee42afa1360092aaa85760dc26",
- "exe": "2026.12.23",
- "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.23.exe",
- "setup_sha256": "c66fcae640092145062949fd93409c8157d8be5a471b99636a702f0fdf9d7011"
+ "version": "2026.12.24",
+ "notes": "- Máy thư ký sửa được thêm 1 tuần tiếp theo: các tuần đã qua, tuần này và tuần tới",
+ "app": "app-2026.12.24.html",
+ "app_sha256": "d3a727afd64f926428ce19118f06f6068e7acfeaa0415230ddadac2e95077daa",
+ "exe": "2026.12.24",
+ "setup": "Cai_dat_Thoi_khoa_bieu_DCVH_2026.12.24.exe",
+ "setup_sha256": "23fde12619254b3128ca78e2f95f0255100e280bb762d06096885fa7ded8b818"
 }
